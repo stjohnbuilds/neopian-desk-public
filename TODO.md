@@ -10,8 +10,11 @@ Item names stay known to the overlay so it can still recognise and check them.
 1. DONE — two-day rule, hourly drop of expired prices while Desk stays open, overlay
    skips items without a checked price, version 1.0.0-beta.5. Type check, 69 checks
    and desktop journeys passed on macOS.
-2. OPEN — Windows run on the branch with this work; record its number and installer
-   SHA256 here.
+2. DONE — Windows run 49877673305 on branch beta-5-prices (commit 1de8cac) passed type
+   check, build, 69 checks, native overlay build and parser, desktop journeys, browser
+   fixture tags, packaging, install and reinstall with saved data kept. The installer
+   is the run's Neopian-Desk-Windows artifact (kept 7 days). Not yet done for it: the
+   unpacked-installer privacy scan and a check with real Neopets pages.
 3. NEEDS YOUR YES — publish beta.5: merge into main, publish the pre-release, replace
    the single Drive installer, point README and the download check at it, then run the
    public-download check.
@@ -31,7 +34,7 @@ the Shop Helper row whenever Shop Helper says Connect, never only inside a help 
 2. DONE — hidden renewal, visible button, new test. Type check, 68 checks and desktop
    journeys passed on macOS. Live macOS check from a fresh profile returned current
    prices for an unlisted item and a listed one with no clicks.
-3. OPEN — Windows check; carried by the beta.5 section above.
+3. DONE — Windows check: run 49877673305 (see beta.5 above).
 4. DECIDED — ItemDB's terms (updated 9 December 2026) forbid using its data to
    highlight valuable items while restocking. No change for now: Shop Helper is not
    being used while restocking. Revisit before promoting price tags in shops or Jump to

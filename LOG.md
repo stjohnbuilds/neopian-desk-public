@@ -7,7 +7,8 @@ Price tags showed the built-in list's September prices as if current; one stamp 
 ItemDB in the last two days, and Jump to expensive finds uses only those. Older items
 keep their names so they are still recognised and checked, and Desk drops prices that
 pass two days while it stays open. Version set to 1.0.0-beta.5. Type check, 69 checks
-and desktop journeys passed on macOS.
+and desktop journeys passed on macOS; Windows run 49877673305 on branch beta-5-prices
+built, installed and reinstalled it with every check passing. Not yet published.
 
 ## 16 December 2026 — prices renew the ItemDB visit by themselves
 
