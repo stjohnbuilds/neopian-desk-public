@@ -12,6 +12,7 @@ const actions = new Set([
   "backupNow",
   "refreshTradeEstimates",
   "cancelTradeEstimates",
+  "collectionPrices",
 ]);
 const channels = new Set([
   "deskBrowser",

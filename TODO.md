@@ -1,5 +1,28 @@
 # To do
 
+## Beta.6: collection pages check prices with ItemDB — 16 December 2026
+
+Rule is: a collection price counts as current only when ItemDB checked it in the last
+two days. The Trophy collection pages check the items on screen with ItemDB through the
+same saved estimates the price tags use. Any other figure, including the built-in list,
+stays visible but is marked Old price with its date and the reason it was not replaced
+(checking, needs connecting, check failed, limited). Cost totals say how many of their
+prices are old. An item ItemDB has not priced yet says No price yet. Why: the pages
+showed the September list as if current, so a price could be far off without warning.
+
+Rule is: every request the desktop side handles is also in the page bridge's allowed
+list, and a check compares the two, because a missing entry makes the page fail with
+Unknown action.
+
+1. DONE — page and desktop changes, version 1.0.0-beta.6. Type check, 74 checks,
+   build and desktop journeys passed on macOS. A live macOS run from a fresh profile
+   showed all ten stamps on screen with prices checked that day and no clicks (the
+   first run found the missing allowed-list entry, now fixed and checked).
+2. OPEN — Windows run for beta.6.
+3. OPEN — publish beta.6 after approval, then point README and the download check at it.
+4. OPEN — only the rows on screen are checked, so whole-album totals mostly use old
+   prices until those rows are viewed.
+
 ## Beta.5: price tags show only recent prices — 16 December 2026
 
 Rule is: a price tag shows only a price Desk confirmed with ItemDB in the last two

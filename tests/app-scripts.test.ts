@@ -420,3 +420,116 @@ test("price tags send only prices checked in the last two days and keep every na
       assert.equal(row.flags.length, 0);
     }
 });
+
+test("collection pages check their items through the shared price store and get plain reasons back", async () => {
+  const module = { exports: {} as any };
+  const source = await readFile(
+    new URL("../desktop/overlay.cjs", import.meta.url),
+    "utf8",
+  );
+  vm.runInNewContext(source, {
+    module,
+    __dirname: "/test/desktop",
+    process: { platform: "win32", resourcesPath: "/test" },
+    setInterval: () => 0,
+    clearInterval() {},
+    setTimeout,
+    clearTimeout,
+    require(name: string) {
+      if (name === "node:child_process") return { spawn() {} };
+      if (name === "node:path") return path;
+      if (name === "node:fs") return { existsSync: () => true };
+      if (name === "node:events") return { EventEmitter };
+      if (name === "electron") return { app: { isPackaged: true } };
+      if (name === "./domain.cjs") return domain;
+      if (name === "./shop-helper-data.json") return { shops: [] };
+      throw Error(name);
+    },
+  });
+  const storage = {
+    state: domain.createInitialState(),
+    async commit(change: (old: any) => any) {
+      this.state = change(this.state);
+      return this.state;
+    },
+  };
+  let reply: () => Promise<unknown> = async () => ({
+    "Stamp A": {
+      name: "Stamp A",
+      type: "np",
+      price: { value: 3800, addedAt: "2026-12-15T09:00:00Z", inflated: false },
+    },
+    "Stamp B": {
+      name: "Stamp B",
+      type: "np",
+      price: { value: null, addedAt: null, inflated: false },
+    },
+  });
+  const asked: [string[], boolean][] = [];
+  const prices = {
+    pending: null as unknown,
+    refresh: (names: string[], interactive: boolean) => {
+      asked.push([names, interactive]);
+      return reply();
+    },
+  };
+  const published: string[] = [];
+  const helper = new module.exports.Overlay(storage, prices, (name: string) =>
+    published.push(name),
+  );
+  const result = await helper.checkPrices(["Stamp A", "Stamp B"], false);
+  assert.equal(result.ok, true);
+  assert.deepEqual(asked, [[["Stamp A", "Stamp B"], false]]);
+  const saved = domain.readEstimates(storage.state.legacy).items;
+  assert.equal(saved["Stamp A"].value, 3800);
+  assert.ok(saved["Stamp A"].checkedAt);
+  assert.equal(saved["Stamp B"].value, undefined);
+  assert.match(saved["Stamp B"].error!, /no usable NP price/);
+  assert.ok(published.includes("desk-state"));
+  reply = async () => {
+    throw Object.assign(Error("ItemDB needs a quick visit."), {
+      code: "CONNECTION",
+    });
+  };
+  assert.equal(
+    (await helper.checkPrices(["Stamp C"], false)).reason,
+    "connect",
+  );
+  reply = async () => {
+    throw Error("ItemDB has limited requests. Try again later.");
+  };
+  assert.equal((await helper.checkPrices(["Stamp C"], false)).reason, "later");
+  prices.pending = {};
+  assert.equal((await helper.checkPrices(["Stamp C"], true)).reason, "busy");
+  assert.equal(asked.length, 3, "A busy price store is not asked again");
+  await assert.rejects(helper.checkPrices([], false), /Invalid item names/);
+  await assert.rejects(
+    helper.checkPrices(["Stamp\nC"], false),
+    /Invalid item names/,
+  );
+});
+
+test("every desktop request the app handles is allowed through the page bridge", async () => {
+  const main = await readFile(
+    new URL("../desktop/main.cjs", import.meta.url),
+    "utf8",
+  );
+  const preload = await readFile(
+    new URL("../desktop/preload.cjs", import.meta.url),
+    "utf8",
+  );
+  const handler = main.slice(
+    main.indexOf('ipcMain.handle("desk-request"'),
+    main.indexOf('ipcMain.handle("desk-channel"'),
+  );
+  const handled = [...handler.matchAll(/case "([A-Za-z]+)":/g)].map(
+    (m) => m[1],
+  );
+  const list = preload.slice(
+    preload.indexOf("const actions"),
+    preload.indexOf("const channels"),
+  );
+  const allowed = [...list.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]);
+  assert.ok(handled.includes("collectionPrices"));
+  assert.deepEqual([...allowed].sort(), [...handled].sort());
+});

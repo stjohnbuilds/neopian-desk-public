@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Panel,
@@ -22,6 +22,68 @@ import {
   type CollectionItem,
   type CollectionKind,
 } from "../core/collections";
+import {
+  collectionPriceView,
+  oldPriceReason,
+  viewPrice,
+  withSavedPrices,
+  type PriceView,
+} from "../core/collection-prices";
+import { readEstimates } from "../core/trade-estimates";
+
+const localDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA");
+
+function CollectionPrice({
+  item,
+  view,
+}: {
+  item: CollectionItem;
+  view: PriceView;
+}) {
+  const source = <Link href={item.sourceUrl}>{item.priceSource}</Link>;
+  if (view.kind === "fresh")
+    return (
+      <>
+        <strong>{np(view.price)}</strong>
+        <div className="muted text-small">
+          Checked {localDay(view.checkedAt)}
+        </div>
+        {source}
+      </>
+    );
+  if (view.kind === "none")
+    return (
+      <>
+        <strong>No price yet</strong>
+        <div className="muted text-small">
+          ItemDB has no estimate · checked {localDay(view.checkedAt)}
+        </div>
+        {source}
+      </>
+    );
+  if (view.kind === "flagged")
+    return (
+      <>
+        <strong>Flagged</strong>
+        <div className="muted text-small">
+          ItemDB flagged this estimate · checked {localDay(view.checkedAt)}
+        </div>
+        {source}
+      </>
+    );
+  return (
+    <>
+      <strong>{view.price === null ? "Unknown" : np(view.price)}</strong>
+      <div className="collection-old-price text-small">
+        {view.price === null
+          ? "No reliable estimate"
+          : `Old price · ${view.priceDate?.slice(0, 10) ?? "date unknown"}`}
+      </div>
+      <div className="muted text-small">{oldPriceReason(view.state)}</div>
+      {source}
+    </>
+  );
+}
 
 export function CollectionTable({
   kind,
@@ -48,7 +110,13 @@ export function CollectionTable({
   const [queryBatch, setQueryBatch] = useState<string[]>();
   const tableRegion = useRef<HTMLDivElement>(null);
   const { run, busy, message, setMessage } = useAction();
+  const native = isNative();
+  const [checkState, setCheckState] = useState("Waiting");
+  const [priceNote, setPriceNote] = useState("");
+  const [checking, setChecking] = useState(false);
   const rows = useMemo(() => collectionRows(items, store), [items, store]);
+  const estimates = useMemo(() => readEstimates(store.legacy), [store.legacy]);
+  const priceState = native ? checkState : "Desktop app";
   const inGroup = rows.filter((row) => row.item.group === group);
   const albums = [...new Set(inGroup.map((row) => row.item.album))].sort();
   const album =
@@ -70,6 +138,100 @@ export function CollectionTable({
   const batchIds = batch.map((row) => row.item.id);
   const toBuy = visible.filter((row) => !row.inAlbum && !row.purchased);
   const waiting = batch.filter((row) => !row.inAlbum && row.purchased).length;
+  const allCosts = useMemo(
+    () => withSavedPrices(rows, estimates, priceState),
+    [rows, estimates, priceState],
+  );
+  const albumCosts = withSavedPrices(inAlbum, estimates, priceState);
+  const viewOf = (item: CollectionItem) =>
+    collectionPriceView(item, estimates.items[item.name], priceState);
+  const searchFor = (item: CollectionItem) =>
+    collectionSearch({ ...item, price: viewPrice(viewOf(item)) });
+  const lookupKey = visible.map((row) => row.item.name).join("\n");
+  // Names on screen whose saved price is old, read from the latest saved data.
+  const needsCheck = (names: string[]) => {
+    const saved = readEstimates(getState().legacy);
+    return names.filter((name) => {
+      const item = items.find((i) => i.name === name);
+      return (
+        item &&
+        collectionPriceView(item, saved.items[name], "Waiting").kind === "old"
+      );
+    });
+  };
+  async function askPrices(names: string[], interactive: boolean) {
+    const result = (await request("collectionPrices", {
+      names,
+      interactive,
+    })) as { ok?: boolean; reason?: string; message?: string } | undefined;
+    if (result?.ok) {
+      setCheckState("Checked");
+      setPriceNote("");
+    } else if (result?.reason !== "busy") {
+      setCheckState(
+        result?.reason === "connect"
+          ? "Connect"
+          : result?.reason === "later"
+            ? "Later"
+            : "Retry",
+      );
+      setPriceNote(result?.reason === "failed" ? (result.message ?? "") : "");
+    }
+    return result;
+  }
+  // Items on screen are checked with ItemDB while the page is open. A busy
+  // check is asked again a few times before the items are left marked old.
+  useEffect(() => {
+    if (!native || !lookupKey) return;
+    const names = lookupKey.split("\n");
+    let stopped = false;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => {
+      const need = needsCheck(names);
+      if (!need.length) {
+        setCheckState("Checked");
+        return;
+      }
+      setCheckState("Loading");
+      askPrices(need, false)
+        .then((result) => {
+          if (stopped || result?.reason !== "busy") return;
+          if (++tries < 12) {
+            setCheckState("Waiting");
+            timer = setTimeout(ask, 5000);
+          } else setCheckState("Retry");
+        })
+        .catch((e) => {
+          if (stopped) return;
+          setCheckState("Retry");
+          setPriceNote(
+            e instanceof Error ? e.message : "Prices could not be checked.",
+          );
+        });
+    };
+    ask();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [lookupKey, native]);
+  const blocked = visible.some((row) => viewOf(row.item).kind === "old")
+    ? ["Connect", "Retry", "Later"].includes(priceState)
+    : false;
+  function checkNow() {
+    const need = needsCheck(visible.map((row) => row.item.name));
+    if (!need.length) return;
+    setChecking(true);
+    askPrices(need, true)
+      .catch((e) => {
+        setCheckState("Retry");
+        setPriceNote(
+          e instanceof Error ? e.message : "Prices could not be checked.",
+        );
+      })
+      .finally(() => setChecking(false));
+  }
   function changeView(change: Partial<typeof view>) {
     void run(async () => {
       await updateStore((s) =>
@@ -108,7 +270,7 @@ export function CollectionTable({
           withCollectionView(s, kind, { ...view, group, batch: batchIds }),
         );
       await request("openMarketSearches", {
-        searches: latest.map((row) => collectionSearch(row.item)),
+        searches: latest.map((row) => searchFor(row.item)),
       });
       setMessage(
         `Opened ${latest.length} searches in Chrome. This batch stays together until you choose Next ten.`,
@@ -183,9 +345,14 @@ export function CollectionTable({
           </span>
         </div>
         <div className="collection-costs panel-note" aria-live="polite">
-          <CollectionCost rows={rows} label="All album collectibles" />
           <CollectionCost
-            rows={inAlbum}
+            rows={allCosts.rows}
+            old={allCosts.old}
+            label="All album collectibles"
+          />
+          <CollectionCost
+            rows={albumCosts.rows}
+            old={albumCosts.old}
             label={album ? `${groupName} · ${album}` : groupName}
           />
         </div>
@@ -219,10 +386,37 @@ export function CollectionTable({
           ready.
         </p>
         <p className="panel-note muted text-small">
-          Cheapest first · dated ItemDB estimates · unknown prices last. Cost
-          totals cover all remaining items in the labelled scope, including
-          other batches; typing a search does not change them.
+          Cheapest first · unknown prices last. Prices on screen are checked
+          with ItemDB; Old price marks one not checked in the last two days.
+          Cost totals cover all remaining items in the labelled scope, including
+          other batches, and say how many of their prices are old.
         </p>
+        {blocked && (
+          <div className="panel-note actions" role="status">
+            <span className="collection-old-price text-small">
+              Some prices below are old: {oldPriceReason(priceState)}.
+            </span>
+            {(priceState === "Connect" || priceState === "Retry") && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={checking}
+                onClick={checkNow}
+              >
+                {checking
+                  ? "Checking…"
+                  : priceState === "Connect"
+                    ? "Connect to ItemDB"
+                    : "Check prices again"}
+              </Button>
+            )}
+          </div>
+        )}
+        {priceNote && (
+          <p className="panel-note collection-old-price text-small">
+            {priceNote} Prices below are old until ItemDB answers.
+          </p>
+        )}
         <div
           ref={tableRegion}
           className="table-scroll collection-scroll"
@@ -296,22 +490,13 @@ export function CollectionTable({
                     </div>
                   </th>
                   <td data-label="Estimated price">
-                    <strong>
-                      {row.item.price === null ? "Unknown" : np(row.item.price)}
-                    </strong>
-                    <div className="muted text-small">
-                      {row.item.priceDate?.slice(0, 10) ??
-                        "No reliable estimate"}
-                    </div>
-                    <Link href={row.item.sourceUrl}>
-                      {row.item.priceSource}
-                    </Link>
+                    <CollectionPrice item={row.item} view={viewOf(row.item)} />
                   </td>
                   <td data-label="Find">
                     <div className="collection-links">
                       {!row.inAlbum && !row.purchased && (
-                        <Link href={marketURL(collectionSearch(row.item))}>
-                          {collectionSearch(row.item).market === "trading"
+                        <Link href={marketURL(searchFor(row.item))}>
+                          {searchFor(row.item).market === "trading"
                             ? "Trading Post"
                             : "Shop Wizard"}
                         </Link>
@@ -357,8 +542,8 @@ export function CollectionTable({
         <Feedback message={message} />
         {!isNative() && (
           <p className="panel-note muted text-small">
-            Open all is available in the desktop app. Individual search links work
-            here.
+            Open all is available in the desktop app. Individual search links
+            work here.
           </p>
         )}
       </Panel>

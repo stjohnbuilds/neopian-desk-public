@@ -248,6 +248,70 @@ class Overlay extends EventEmitter {
       this.status();
     }
   }
+  // Rule is: an app page (such as a collection album) may ask ItemDB about the
+  // items it shows. Checked prices go into the same saved estimates the price
+  // tags use. The reply says plainly whether ItemDB needs connecting, is busy or
+  // failed, so the page can mark old prices with the reason instead of guessing.
+  async checkPrices(names, interactive) {
+    if (
+      !Array.isArray(names) ||
+      names.length < 1 ||
+      names.length > 40 ||
+      new Set(names).size !== names.length ||
+      !names.every(
+        (n) =>
+          typeof n === "string" &&
+          n.length > 0 &&
+          n.length <= 200 &&
+          !/[\x00-\x1f]/.test(n),
+      )
+    )
+      throw Error("Invalid item names.");
+    if (this.priceBusy || this.prices.pending)
+      return { ok: false, reason: "busy", message: "ItemDB is busy." };
+    this.priceBusy = true;
+    this.status();
+    try {
+      const raw = await this.prices.refresh(names, interactive);
+      const now = new Date().toISOString();
+      let report;
+      const state = await this.storage.commit((old) => {
+        report = domain.mergeEstimates(
+          domain.readEstimates(old.legacy),
+          raw,
+          now,
+          names.map((name) => ({ name })),
+        );
+        return {
+          ...old,
+          revision: old.revision + 1,
+          legacy: {
+            ...old.legacy,
+            [domain.estimateKey]: JSON.stringify(report.estimates),
+          },
+        };
+      });
+      this.publish("desk-state", state);
+      if (this.running) this.syncPrices();
+      this.needsConnection = false;
+      return { ok: true, updated: report.updated, failed: report.failed };
+    } catch (e) {
+      const connect = e.code === "CONNECTION";
+      if (connect) this.needsConnection = true;
+      return {
+        ok: false,
+        reason: connect
+          ? "connect"
+          : /limited/i.test(e.message)
+            ? "later"
+            : "failed",
+        message: e.message,
+      };
+    } finally {
+      this.priceBusy = false;
+      this.status();
+    }
+  }
   async openShops(ids, open) {
     if (this.batch)
       throw Error("Stop the current shop check before opening another group.");

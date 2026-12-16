@@ -203,6 +203,8 @@ ipcMain.handle("desk-request", async (event, action, payload = {}) => {
     case "cancelTradeEstimates":
       prices.cancel();
       return;
+    case "collectionPrices":
+      return overlay.checkPrices(payload.names, payload.interactive === true);
     default:
       throw Error("Unknown app action.");
   }

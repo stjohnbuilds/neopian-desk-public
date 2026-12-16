@@ -7,9 +7,11 @@ import { np } from "../core/utils";
 export function CollectionCost({
   rows,
   label,
+  old = 0,
 }: {
   rows: readonly CollectionRow[];
   label: string;
+  old?: number;
 }) {
   const cost = remainingCollectionCost(rows);
   return (
@@ -26,6 +28,12 @@ export function CollectionCost({
           ? "Nothing left to buy"
           : `${cost.remaining} still to buy · ${cost.priced} priced${cost.unpriced ? ` · ${cost.unpriced} unpriced, excluded from total` : ""}`}
       </span>
+      {old > 0 && (
+        <span className="collection-old-price text-small">
+          {old} of these prices {old === 1 ? "is" : "are"} old (not checked in
+          the last two days)
+        </span>
+      )}
     </div>
   );
 }

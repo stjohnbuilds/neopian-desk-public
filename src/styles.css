@@ -2133,6 +2133,7 @@ main:has(.profit-page.is-sales) > .page-title { position: absolute; width: 1px; 
 .collection-table th:first-child, .collection-table td:first-child { width: 4.5rem; text-align: center; }
 .collection-table th[scope="row"] { font-weight: 500; min-width: 15rem; font-size: 12px; color: var(--foreground); background: transparent; white-space: normal; border-bottom: 1px solid #eeedf0; }
 .collection-table td[data-label="Estimated price"] { min-width: 9rem; }
+.collection-old-price { color: #8a5a12; font-weight: 600; }
 .collection-table input[type="checkbox"] { width: 1.1rem; height: 1.1rem; cursor: pointer; }
 .collection-item { display: flex; align-items: center; gap: .7rem; }
 .collection-item img { flex: 0 0 40px; object-fit: contain; }
