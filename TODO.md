@@ -15,9 +15,21 @@ Item names stay known to the overlay so it can still recognise and check them.
    fixture tags, packaging, install and reinstall with saved data kept. The installer
    is the run's Neopian-Desk-Windows artifact (kept 7 days). Not yet done for it: the
    unpacked-installer privacy scan and a check with real Neopets pages.
-3. NEEDS YOUR YES — publish beta.5: merge into main, publish the pre-release, replace
-   the single Drive installer, point README and the download check at it, then run the
-   public-download check.
+3. DONE — published pre-release v1.0.0-beta.5 on 16 December (not a draft; installer
+   and SHA256SUMS.txt attached), SHA256
+   14f009e8ec8a1aae8cf30846cf7d2fba310c7689f7c6fa87a5976e5437eaa3d6. The unpacked
+   installer held no private account or pet names, owner name or email, local paths,
+   saved-data files or keys. The single Drive installer in release/ holds the same
+   bytes; README and the download check point at it. Public-download run 49882576408
+   downloaded it without signing in, matched the SHA256, installed and exercised it,
+   and reinstalled it with saved data kept.
+4. DONE — the first public-download run (49881589309) failed only on the save counter:
+   a screen-change save landed after the snapshot, with every saved field identical.
+   Rule is: the release check waits until saving has settled before it takes the
+   reinstall snapshot, so a late save cannot make it fail or pass by timing.
+5. OPEN — VirusTotal result for the beta.5 installer is not recorded; its file page
+   asked for a person check for beta.4, which needs a person to complete.
+6. OPEN — check the price tags on real Neopets pages on a Windows computer.
 
 ## Prices: renew the ItemDB visit without clicks — 16 December 2026
 

@@ -172,7 +172,11 @@ completed the type check, 69 checks, native accessibility fixtures, desktop jour
 packaging, installation and reinstall with saved data kept. The unpacked installer held
 no private account or pet names, owner details, saved-data files or keys. Prices come
 from [itemdb](https://itemdb.com.br); a live macOS check from a fresh profile returned
-current prices without a manual connection.
+current prices without a manual connection. The
+[beta.5 public-download check](https://github.com/stjohnbuilds/neopian-desk-public/actions/runs/49882576408)
+downloaded the published installer without authentication, verified its SHA256, installed
+it on a fresh Windows runner, exercised it and reinstalled it with all saved data kept.
+This used synthetic observations, not a signed-in live Neopets account.
 
 The [beta.4 Windows run](https://github.com/stjohnbuilds/neopian-desk-public/actions/runs/41410956343)
 completed the type check, 67 checks, native accessibility fixtures, desktop journeys,

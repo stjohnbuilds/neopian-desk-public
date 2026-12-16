@@ -1,5 +1,14 @@
 # History
 
+## 16 December 2026 — beta.5 published
+
+Published v1.0.0-beta.5 as a pre-release with SHA256
+14f009e8ec8a1aae8cf30846cf7d2fba310c7689f7c6fa87a5976e5437eaa3d6. The unpacked installer
+held nothing private. Replaced the single Drive installer, pointed README and the
+download check at it and updated the Drive source mirror. The first public-download
+run failed only because a screen-change save landed after the test's snapshot; the
+check now waits for saving to settle, and run 49882576408 then passed.
+
 ## 16 December 2026 — price tags show only recent prices
 
 Price tags showed the built-in list's September prices as if current; one stamp read
