@@ -18,7 +18,13 @@ Unknown action.
    build and desktop journeys passed on macOS. A live macOS run from a fresh profile
    showed all ten stamps on screen with prices checked that day and no clicks (the
    first run found the missing allowed-list entry, now fixed and checked).
-2. OPEN — Windows run for beta.6.
+2. DONE — Windows run 49894144877 on branch beta-6-collection-prices (commit e0a2207)
+   passed type check, build, 74 checks, native overlay build and parser, desktop
+   journeys, browser fixture tags, packaging, install and reinstall with saved data
+   kept. Installer SHA256 069fb1223d4caa6ac5768148e7b7c0ccf1b4e5aff8c17bcbc6263d3845124054
+   (run artifact Neopian-Desk-Windows, kept 7 days). The unpacked installer held no
+   private account or pet names, owner name or email, local paths, saved-data files or
+   keys. Not yet done for it: a check with real Neopets pages on Windows.
 3. OPEN — publish beta.6 after approval, then point README and the download check at it.
 4. OPEN — only the rows on screen are checked, so whole-album totals mostly use old
    prices until those rows are viewed.

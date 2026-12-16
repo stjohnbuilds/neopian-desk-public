@@ -7,7 +7,9 @@ asked ItemDB. They now check the items on screen with ItemDB, show fresh prices 
 their check date, say No price yet for items ItemDB has not priced, and mark any other
 figure Old price with its date and the reason; totals say how many prices are old.
 Version set to 1.0.0-beta.6. Checks, build and desktop journeys passed on macOS, and a
-live run fetched current prices for every stamp on screen. Not yet built on Windows.
+live run fetched current prices for every stamp on screen. Windows run 49894144877
+built, installed and reinstalled it with every check passing; the unpacked installer
+held nothing private. Not yet published.
 
 ## 16 December 2026 — beta.5 published
 
