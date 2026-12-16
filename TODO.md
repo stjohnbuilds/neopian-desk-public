@@ -31,9 +31,9 @@ Unknown action.
    installer in release/ holds the same bytes; README and the download check point at
    it. Public-download run 49898741927 downloaded it without signing in, matched the
    SHA256, installed and exercised it, and reinstalled it with saved data kept.
-5. OPEN — VirusTotal result for the beta.6 installer is not recorded.
-6. OPEN — check the collection pages and price tags on real Neopets pages on Windows.
-4. OPEN — only the rows on screen are checked, so whole-album totals mostly use old
+4. OPEN — VirusTotal result for the beta.6 installer is not recorded.
+5. OPEN — check the collection pages and price tags on real Neopets pages on Windows.
+6. OPEN — only the rows on screen are checked, so whole-album totals mostly use old
    prices until those rows are viewed.
 
 ## Beta.5: price tags show only recent prices — 16 December 2026
