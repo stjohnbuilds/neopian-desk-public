@@ -176,7 +176,10 @@ completed the type check, 74 checks, native accessibility fixtures, desktop jour
 packaging, installation and reinstall with saved data kept. The unpacked installer held
 no private account or pet names, owner details, saved-data files or keys. A live macOS
 run from a fresh profile showed every stamp on the collection page with a price checked
-that day, with no clicks.
+that day, with no clicks. The
+[beta.6 public-download check](https://github.com/stjohnbuilds/neopian-desk-public/actions/runs/49898741927)
+downloaded the published installer without authentication, verified its SHA256, installed
+it on a fresh Windows runner, exercised it and reinstalled it with all saved data kept.
 
 The [beta.5 Windows run](https://github.com/stjohnbuilds/neopian-desk-public/actions/runs/49877673305)
 completed the type check, 69 checks, native accessibility fixtures, desktop journeys,

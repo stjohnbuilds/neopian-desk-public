@@ -25,7 +25,14 @@ Unknown action.
    (run artifact Neopian-Desk-Windows, kept 7 days). The unpacked installer held no
    private account or pet names, owner name or email, local paths, saved-data files or
    keys. Not yet done for it: a check with real Neopets pages on Windows.
-3. OPEN — publish beta.6 after approval, then point README and the download check at it.
+3. DONE — published pre-release v1.0.0-beta.6 on 16 December (not a draft; installer
+   and SHA256SUMS.txt attached), SHA256
+   069fb1223d4caa6ac5768148e7b7c0ccf1b4e5aff8c17bcbc6263d3845124054. The single Drive
+   installer in release/ holds the same bytes; README and the download check point at
+   it. Public-download run 49898741927 downloaded it without signing in, matched the
+   SHA256, installed and exercised it, and reinstalled it with saved data kept.
+5. OPEN — VirusTotal result for the beta.6 installer is not recorded.
+6. OPEN — check the collection pages and price tags on real Neopets pages on Windows.
 4. OPEN — only the rows on screen are checked, so whole-album totals mostly use old
    prices until those rows are viewed.
 

@@ -1,5 +1,12 @@
 # History
 
+## 16 December 2026 — beta.6 published
+
+Published v1.0.0-beta.6 as a pre-release with SHA256
+069fb1223d4caa6ac5768148e7b7c0ccf1b4e5aff8c17bcbc6263d3845124054. The unpacked installer
+held nothing private. Replaced the single Drive installer, pointed README and the
+download check at it, and public-download run 49898741927 passed.
+
 ## 16 December 2026 — collection pages check prices with ItemDB
 
 The Trophy collection pages used only the built-in price list from September and never
