@@ -198,3 +198,225 @@ test("overlay switch stops even when prices need connection, cancels jumping and
   assert.equal(helper.status().autoJump, false);
   helper.stop();
 });
+
+test("refused prices renew ItemDB access in a hidden window once, then fall back to the connection window", async () => {
+  const module = { exports: {} as any };
+  const source = await readFile(
+    new URL("../desktop/prices.cjs", import.meta.url),
+    "utf8",
+  );
+  const windows: any[] = [];
+  const replies: number[] = [];
+  let cookie = "old";
+  let renewOnLoad = true;
+  const reply = (status: number) => ({
+    status,
+    ok: status === 200,
+    text: async () =>
+      status === 200
+        ? JSON.stringify({ "Test Item": { name: "Test Item" } })
+        : "{}",
+  });
+  class BrowserWindow {
+    options: any;
+    destroyed = false;
+    loads: string[] = [];
+    webContents = {
+      setAudioMuted() {},
+      setWindowOpenHandler() {},
+      on() {},
+    };
+    constructor(options: any) {
+      this.options = options;
+      windows.push(this);
+    }
+    loadURL(url: string) {
+      this.loads.push(url);
+      if (renewOnLoad) setTimeout(() => (cookie = "new-" + windows.length), 10);
+      return Promise.resolve();
+    }
+    isDestroyed() {
+      return this.destroyed;
+    }
+    destroy() {
+      this.destroyed = true;
+    }
+    close() {
+      this.destroyed = true;
+    }
+    show() {}
+    setMenu() {}
+    on() {}
+  }
+  vm.runInNewContext(source, {
+    module,
+    setTimeout,
+    clearTimeout,
+    AbortController,
+    AbortSignal,
+    require(name: string) {
+      if (name !== "electron") throw Error(name);
+      return {
+        BrowserWindow,
+        Menu: { buildFromTemplate: () => ({}) },
+        session: {
+          fromPartition: () => ({
+            setPermissionRequestHandler() {},
+            fetch: async () => reply(replies.shift() ?? 200),
+            cookies: { get: async () => (cookie ? [{ value: cookie }] : []) },
+          }),
+        },
+      };
+    },
+  });
+  const prices = new module.exports.Prices();
+
+  replies.push(401, 200);
+  const data = await prices.refresh(["Test Item"], false);
+  assert.equal(data["Test Item"].name, "Test Item");
+  assert.equal(windows.length, 1);
+  assert.equal(windows[0].options.show, false);
+  assert.deepEqual(windows[0].loads, ["https://itemdb.com.br/"]);
+  assert.equal(windows[0].destroyed, true);
+  assert.equal(prices.quiet, null);
+
+  // A second refusal soon after does not load the site again; background
+  // refreshes report the connection need instead of opening a window.
+  replies.push(401);
+  await assert.rejects(prices.refresh(["Test Item"], false), (e: any) => {
+    assert.equal(e.code, "CONNECTION");
+    assert.match(e.message, /Connect to ItemDB/);
+    return true;
+  });
+  assert.equal(windows.length, 1);
+
+  // A deliberate refresh in the same situation opens the visible window.
+  replies.push(401);
+  const pending = prices.refresh(["Test Item"], true);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(windows.length, 2);
+  assert.notEqual(windows[1].options.show, false);
+  prices.cancel();
+  await assert.rejects(pending, /cancelled/);
+  assert.equal(windows[1].destroyed, true);
+
+  // When the hidden visit brings no new session, cancelling stops it cleanly.
+  prices.lastQuietVisit = 0;
+  renewOnLoad = false;
+  replies.push(401);
+  const waiting = prices.refresh(["Test Item"], false);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(windows.length, 3);
+  assert.equal(windows[2].options.show, false);
+  prices.cancel();
+  await assert.rejects(waiting, /cancelled/);
+  assert.equal(windows[2].destroyed, true);
+});
+
+test("price tags send only prices checked in the last two days and keep every name recognisable", async () => {
+  const module = { exports: {} as any };
+  const source = await readFile(
+    new URL("../desktop/overlay.cjs", import.meta.url),
+    "utf8",
+  );
+  vm.runInNewContext(source, {
+    module,
+    __dirname: "/test/desktop",
+    process: { platform: "win32", resourcesPath: "/test" },
+    setInterval: () => 0,
+    clearInterval() {},
+    setTimeout,
+    clearTimeout,
+    require(name: string) {
+      if (name === "node:child_process") return { spawn() {} };
+      if (name === "node:path") return path;
+      if (name === "node:fs") return { existsSync: () => true };
+      if (name === "node:events") return { EventEmitter };
+      if (name === "electron") return { app: { isPackaged: true } };
+      if (name === "./domain.cjs") return domain;
+      if (name === "./shop-helper-data.json")
+        return {
+          shops: [
+            {
+              items: [
+                {
+                  name: "Built-in Item",
+                  estimatedValue: 93000,
+                  priceDate: "2026-09-07",
+                  flags: [],
+                  watched: false,
+                },
+                {
+                  name: "Fresh Item",
+                  estimatedValue: 50000,
+                  priceDate: "2026-09-07",
+                  flags: [],
+                  watched: false,
+                },
+              ],
+            },
+          ],
+        };
+      throw Error(name);
+    },
+  });
+  const now = Date.parse("2026-12-16T12:00:00Z");
+  const hours = (h: number) => new Date(now - h * 3600000).toISOString();
+  const estimates = {
+    version: 1,
+    items: {
+      "Fresh Item": {
+        value: 3800,
+        priceDate: hours(5),
+        checkedAt: hours(1),
+        attemptedAt: hours(1),
+      },
+      "Two Day Item": {
+        value: 7000,
+        priceDate: hours(40),
+        checkedAt: hours(47),
+        attemptedAt: hours(47),
+      },
+      "Old Item": {
+        value: 120000,
+        priceDate: hours(80),
+        checkedAt: hours(72),
+        attemptedAt: hours(72),
+      },
+      "Future Item": {
+        value: 9000,
+        priceDate: hours(1),
+        checkedAt: hours(-5),
+        attemptedAt: hours(-5),
+      },
+      "Never Priced": { attemptedAt: hours(1), error: "No price." },
+    },
+  };
+  const state = {
+    ...domain.createInitialState(),
+    legacy: { [domain.estimateKey]: JSON.stringify(estimates) },
+  };
+  const helper = new module.exports.Overlay({ state }, {}, () => {});
+  const rows = Object.fromEntries(
+    helper.priceRows(now).map((r: any) => [r.name, r]),
+  );
+  assert.deepEqual(Object.keys(rows).sort(), [
+    "Built-in Item",
+    "Fresh Item",
+    "Future Item",
+    "Never Priced",
+    "Old Item",
+    "Two Day Item",
+  ]);
+  assert.equal(rows["Built-in Item"].estimatedValue, null);
+  assert.equal(rows["Fresh Item"].estimatedValue, 3800);
+  assert.equal(rows["Two Day Item"].estimatedValue, 7000);
+  assert.equal(rows["Old Item"].estimatedValue, null);
+  assert.equal(rows["Future Item"].estimatedValue, null);
+  assert.equal(rows["Never Priced"].estimatedValue, null);
+  for (const row of Object.values(rows) as any[])
+    if (row.estimatedValue === null) {
+      assert.equal(row.priceDate, "");
+      assert.equal(row.flags.length, 0);
+    }
+});

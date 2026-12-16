@@ -78,10 +78,15 @@ player's personal progress.
   trackers, plus the search helper.
 
 Opening a link or checking a visit does not claim a game action was completed.
-Prices are dated estimates, not guaranteed sale prices. Refresh uses ItemDB; if it
-asks for a connection, let its window load, complete any browser verification, then
-choose **Prices → Refresh prices after connecting** in that window. ItemDB requires
-a recent visit periodically; saved estimates remain available if the connection fails.
+Prices are dated estimates, not guaranteed sale prices. Price tags show only prices
+Desk checked with ItemDB in the last two days; an item with an older price, or none,
+gets no tag until it is checked again. Checking uses ItemDB, which answers only after
+a recent visit to its site. When that visit runs out, Desk renews
+it by itself in a hidden window and asks again. If that does not work, Shop Helper
+shows **Connect to ItemDB** under Tools → App scripts: choose it, let the ItemDB window
+load, complete any browser check, then choose **Prices → Refresh prices after
+connecting** in that window. Signing in to ItemDB in that window keeps the visit valid
+for longer. Saved estimates remain available if the connection fails.
 The overlay needs a supported foreground Chrome or Edge window and accessible item
 text. Pages that do not expose it may have no badges. Firefox is not supported by
 the native overlay.

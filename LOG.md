@@ -1,5 +1,24 @@
 # History
 
+## 16 December 2026 — price tags show only recent prices
+
+Price tags showed the built-in list's September prices as if current; one stamp read
+93,000 NP while ItemDB had 3,800 NP. Tags now show only prices Desk checked with
+ItemDB in the last two days, and Jump to expensive finds uses only those. Older items
+keep their names so they are still recognised and checked, and Desk drops prices that
+pass two days while it stays open. Version set to 1.0.0-beta.5. Type check, 69 checks
+and desktop journeys passed on macOS.
+
+## 16 December 2026 — prices renew the ItemDB visit by themselves
+
+Items outside the built-in price list (dated 10 September) showed no price and Shop
+Helper said Connect, because ItemDB answers only after a recent visit to its site and
+Desk never renewed that visit; its connect button sat inside the help popup. Desk now
+renews the visit in a hidden window, at most once every ten minutes, and asks again;
+the visible window opens only if that fails, and the button now sits in the Shop Helper
+row. A live check from a fresh profile returned current prices with no clicks. Type
+check, 68 checks and desktop journeys passed on macOS; Windows was not run.
+
 ## 2 November 2026 — beta.4 published
 
 Beta.4 gives the Quest Log card a link for every daily quest and gives Trudy's Surprise

@@ -1,5 +1,43 @@
 # To do
 
+## Beta.5: price tags show only recent prices — 16 December 2026
+
+Rule is: a price tag shows only a price Desk confirmed with ItemDB in the last two
+days. Older prices, including the whole built-in list, are never shown and never
+trigger Jump to expensive finds; those items get no tag until they are checked again.
+Item names stay known to the overlay so it can still recognise and check them.
+
+1. DONE — two-day rule, hourly drop of expired prices while Desk stays open, overlay
+   skips items without a checked price, version 1.0.0-beta.5. Type check, 69 checks
+   and desktop journeys passed on macOS.
+2. OPEN — Windows run on the branch with this work; record its number and installer
+   SHA256 here.
+3. NEEDS YOUR YES — publish beta.5: merge into main, publish the pre-release, replace
+   the single Drive installer, point README and the download check at it, then run the
+   public-download check.
+
+## Prices: renew the ItemDB visit without clicks — 16 December 2026
+
+Rule is: when ItemDB refuses a price request, Desk renews the site visit in a hidden
+window and asks once more, at most once every ten minutes, so items outside the
+built-in price list still get prices. The visible connection window opens only after a
+deliberate click or when the hidden visit fails. The Connect to ItemDB button sits in
+the Shop Helper row whenever Shop Helper says Connect, never only inside a help popup.
+
+1. DONE — cause found: ItemDB answers apps only after a recent visit to its site, and
+   Desk never renewed it, so background refreshes stopped and only built-in prices
+   (dated 10 September) showed. Some of those are now far off: one stamp listed at
+   93,000 NP is 3,800 NP on ItemDB today.
+2. DONE — hidden renewal, visible button, new test. Type check, 68 checks and desktop
+   journeys passed on macOS. Live macOS check from a fresh profile returned current
+   prices for an unlisted item and a listed one with no clicks.
+3. OPEN — Windows check; carried by the beta.5 section above.
+4. DECIDED — ItemDB's terms (updated 9 December 2026) forbid using its data to
+   highlight valuable items while restocking. No change for now: Shop Helper is not
+   being used while restocking. Revisit before promoting price tags in shops or Jump to
+   expensive finds.
+5. DONE — the three-month-old built-in prices no longer show; see beta.5 above.
+
 ## Beta.4 download: a link for every quest, Trudy's own card back — 2 November 2026
 
 Rule is: the Quest Log card lists one link for every daily quest type, named the way the

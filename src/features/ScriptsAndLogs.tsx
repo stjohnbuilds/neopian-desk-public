@@ -79,6 +79,31 @@ export function ScriptsAndLogs({
                   ? helper.message
                   : "Price tags in Chrome and Edge"}
               </p>
+              {helper.enabled === true &&
+              helper.priceNeedsConnection === true ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="muted text-small">
+                    {String(
+                      helper.priceMessage ||
+                        "ItemDB needs a quick visit before it shares new prices.",
+                    )}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!isNative() || helper.priceCanRefresh !== true}
+                    onClick={() =>
+                      void nativeMessage("deskShopHelper", {
+                        action: "refreshPrices",
+                      })
+                    }
+                  >
+                    {helper.priceBusy === true
+                      ? "Connecting…"
+                      : "Connect to ItemDB"}
+                  </Button>
+                </div>
+              ) : null}
             </div>
             <InfoHelp title="About Shop Helper">
               <p>

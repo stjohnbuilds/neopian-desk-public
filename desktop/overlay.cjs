@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const { EventEmitter } = require("node:events");
 const { app } = require("electron");
 const domain = require("./domain.cjs");
+const PRICE_FRESH_FOR = 2 * 86400000;
 class Overlay extends EventEmitter {
   constructor(storage, prices, publish) {
     super();
@@ -43,7 +44,7 @@ class Overlay extends EventEmitter {
       priceBusy: !!this.priceBusy,
       priceMessage:
         this.priceMessage ||
-        "Saved estimates are dated. Open an item page to refresh.",
+        "Price tags show only prices checked in the last two days. Open an item page to check prices.",
       batchRunning: !!this.batch,
       batchMessage: this.batchMessage || "",
     };
@@ -129,7 +130,8 @@ class Overlay extends EventEmitter {
         this.message =
           "Browser accessibility stopped responding. Turn Prices on again to retry.";
         this.stop();
-      }
+      } else if (this.running && Date.now() - this.lastPriceSync > 3600000)
+        this.syncPrices(); // prices that pass two days drop off while Desk stays open
     }, 2000);
     this.status();
   }
@@ -137,11 +139,24 @@ class Overlay extends EventEmitter {
     if (this.child?.stdin.writable)
       this.child.stdin.write(JSON.stringify(command) + "\n");
   }
-  priceRows() {
+  // Rule is: a price tag shows only a price Desk confirmed with ItemDB in the
+  // last two days. Older prices, including the built-in list, are sent without
+  // a value: the overlay still recognises the item by name and checks it, but it
+  // never shows or jumps on an out-of-date price.
+  priceRows(now = Date.now()) {
     const estimates = domain.readEstimates(this.storage.state.legacy);
-    const rows = new Map(this.catalogue);
+    const unchecked = (name) => ({
+      name,
+      estimatedValue: null,
+      priceDate: "",
+      flags: [],
+      watched: false,
+    });
+    const rows = new Map();
+    for (const name of this.catalogue.keys()) rows.set(name, unchecked(name));
     for (const [name, value] of Object.entries(estimates.items)) {
-      if (value.value)
+      const checked = Date.parse(value.checkedAt || "");
+      if (value.value && now - checked <= PRICE_FRESH_FOR && checked <= now)
         rows.set(name, {
           name,
           estimatedValue: value.value,
@@ -149,10 +164,12 @@ class Overlay extends EventEmitter {
           flags: value.error ? [value.error] : [],
           watched: !value.error,
         });
+      else if (!rows.has(name)) rows.set(name, unchecked(name));
     }
     return [...rows.values()];
   }
   syncPrices() {
+    this.lastPriceSync = Date.now();
     this.send({ action: "prices", items: this.priceRows() });
   }
   receive(message) {

@@ -141,8 +141,9 @@ static class Program {
   static void Render(Observation observation){
     Clear();observedWindow=(nint)observation.window;observedURL=observation.url;
     if(!Supported(observedURL)||GetForegroundWindow()!=observedWindow)return;
-    foreach(var item in observation.items){if(!prices.TryGetValue(item.name,out var price))continue;
-      var text=price.estimatedValue.HasValue?$"Est. {price.estimatedValue:N0} NP":"Price unknown";
+    // Items without a recently checked price get no tag rather than an old one.
+    foreach(var item in observation.items){if(!prices.TryGetValue(item.name,out var price)||!price.estimatedValue.HasValue)continue;
+      var text=$"Est. {price.estimatedValue:N0} NP";
       if(!string.IsNullOrEmpty(price.priceDate))text+=" · "+price.priceDate[..Math.Min(10,price.priceDate.Length)];
       var profit=price.estimatedValue-item.cost;
       if(price.flags.Length>0)text+=" · flagged";else if(profit.HasValue)text+=$" · Δ {profit:N0}";
