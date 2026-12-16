@@ -53,6 +53,24 @@ const {
   async function state() {
     return JSON.parse(await fs.readFile(path.join(data, "state.json"), "utf8"));
   }
+  // Clicks save the open screen as well; wait until no save has landed for
+  // 1.5 seconds so a snapshot is never older than what the app already saved.
+  async function settledState() {
+    const file = path.join(data, "state.json");
+    let last = await fs.readFile(file, "utf8");
+    let since = Date.now();
+    const deadline = Date.now() + 15000;
+    while (Date.now() - since < 1500) {
+      if (Date.now() > deadline) throw Error("Saving did not settle.");
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const now = await fs.readFile(file, "utf8");
+      if (now !== last) {
+        last = now;
+        since = Date.now();
+      }
+    }
+    return JSON.parse(last);
+  }
   try {
     let page = await launch();
     const initial = await page.evaluate(() => window.deskInitialState);
@@ -440,7 +458,7 @@ const {
       training: { ...beforeRestart.training, enabled: false },
     });
     await expect(page.getByText("test_account", { exact: true })).toBeVisible();
-    const saved = await state();
+    const saved = await settledState();
     if (
       saved.profile.account !== "test_account" ||
       saved.pageCodes["user-lookup"] !== "<h1>Test page</h1>"
