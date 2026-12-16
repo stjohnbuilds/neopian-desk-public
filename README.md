@@ -6,10 +6,10 @@ collection marks. Game actions stay manual.
 
 ## Get started
 
-**[Download the Windows installer](https://github.com/stjohnbuilds/neopian-desk-public/releases/download/v1.0.0-beta.5/Neopian-Desk-Setup.exe)** ·
-[Release notes and checksum](https://github.com/stjohnbuilds/neopian-desk-public/releases/tag/v1.0.0-beta.5)
+**[Download the Windows installer](https://github.com/stjohnbuilds/neopian-desk-public/releases/download/v1.0.0-beta.6/Neopian-Desk-Setup.exe)** ·
+[Release notes and checksum](https://github.com/stjohnbuilds/neopian-desk-public/releases/tag/v1.0.0-beta.6)
 
-Version 1.0.0-beta.5 is an early public release.
+Version 1.0.0-beta.6 is an early public release.
 
 1. Download **Neopian-Desk-Setup.exe** from the release and open it. The x64 package
    is intended for Windows 10 or 11; it includes its runtime. No coding tools are needed.
@@ -170,6 +170,13 @@ a chosen backup and preserves the unreadable file for recovery. Uninstalling ret
 saved data. A full backup does not include the machine's pairing key or browser logins.
 
 ## Development and verification
+
+The [beta.6 Windows run](https://github.com/stjohnbuilds/neopian-desk-public/actions/runs/49894144877)
+completed the type check, 74 checks, native accessibility fixtures, desktop journeys,
+packaging, installation and reinstall with saved data kept. The unpacked installer held
+no private account or pet names, owner details, saved-data files or keys. A live macOS
+run from a fresh profile showed every stamp on the collection page with a price checked
+that day, with no clicks.
 
 The [beta.5 Windows run](https://github.com/stjohnbuilds/neopian-desk-public/actions/runs/49877673305)
 completed the type check, 69 checks, native accessibility fixtures, desktop journeys,
