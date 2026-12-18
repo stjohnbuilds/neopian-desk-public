@@ -48,3 +48,12 @@ Rule is: built-in scripts have labelled on/off switches in Tools > App scripts
 and start off on every launch, including after an upgrade or an earlier enabled
 session. Turning a script off stops its work without deleting saved records,
 pairing information or existing timers. Tampermonkey scripts remain separate.
+
+## Fact-check every change
+
+Check command: `npm run check && npm test`
+
+Rule is: after the last code change, run the check command above and report what passed and what
+failed in plain words. Never call work done, unchanged or safe from memory or from reading the code;
+name anything the command does not cover as not checked. Why: only a check run after the change is
+proof.
